@@ -48,7 +48,9 @@ const help = `Send me a command and I reply with one solution of the calendar pe
 /tomorrow - tomorrow on the Gregorian board
 /jtomorrow - tomorrow on the Jalali board
 /date 2026/12/9 - a Gregorian date
-/jdate 1405/9/18 - a Jalali date`
+/jdate 1405/9/18 - a Jalali date
+
+Privacy: this bot keeps nothing about you. No messages, user IDs or history are stored; only the puzzle solutions are.`
 
 // Answer returns the reply to a message's text. It returns false for a
 // message the bot should not answer: anything but a command, or a command
@@ -192,6 +194,8 @@ func (h *Handler) Handle(ctx context.Context, b *bot.Bot, u *models.Update) {
 		})
 	}
 	if err != nil {
-		h.Log.Error("could not send a reply", "chat", msg.Chat.ID, "err", err)
+		// Nothing about the chat is logged: the bot keeps nothing about the
+		// people who use it.
+		h.Log.Error("could not send a reply", "err", err)
 	}
 }
