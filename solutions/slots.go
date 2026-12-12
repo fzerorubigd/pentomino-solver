@@ -33,13 +33,18 @@ func newSlots(n int) *slots {
 	return &slots{free: n, aheadOf: aheadOf}
 }
 
-// acquire waits for a slot for w. Promote w to make it urgent.
-func (s *slots) acquire(ctx context.Context, w *waiter) error {
+// enqueue puts w in line for a slot. Waiters in the same class get slots in
+// the order they were enqueued.
+func (s *slots) enqueue(w *waiter) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.waiting = append(s.waiting, w)
 	s.dispatchLocked()
-	s.mu.Unlock()
+}
 
+// wait waits until w, enqueued before, holds a slot. Promote w to make it
+// urgent.
+func (s *slots) wait(ctx context.Context, w *waiter) error {
 	select {
 	case <-w.ready:
 		return nil

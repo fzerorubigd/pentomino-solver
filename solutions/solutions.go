@@ -224,13 +224,15 @@ func (s *Service) startSolve(st *dayState, urgent bool) {
 	}
 	st.solving = true
 	st.waiter = &waiter{urgent: urgent, ready: make(chan struct{})}
+	// Enqueued here, not in run, so solves queue in the order they start.
+	s.slots.enqueue(st.waiter)
 	s.solves.Add(1)
 	go s.run(st, st.waiter)
 }
 
 func (s *Service) run(st *dayState, w *waiter) {
 	defer s.solves.Done()
-	err := s.slots.acquire(s.ctx, w)
+	err := s.slots.wait(s.ctx, w)
 	if err == nil {
 		start := time.Now()
 		err = s.solve(s.ctx, st.day, func(cells string) { s.found(st, cells) })

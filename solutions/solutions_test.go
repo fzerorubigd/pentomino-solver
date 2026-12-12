@@ -440,19 +440,24 @@ func TestAskingForADayQueuedAheadOfTimeMovesItUp(t *testing.T) {
 func TestAWaitForASlotEndsWithItsContext(t *testing.T) {
 	sl := newSlots(1)
 	first := &waiter{urgent: true, ready: make(chan struct{})}
-	if err := sl.acquire(context.Background(), first); err != nil {
+	sl.enqueue(first)
+	if err := sl.wait(context.Background(), first); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := sl.acquire(ctx, &waiter{urgent: true, ready: make(chan struct{})}); !errors.Is(err, context.Canceled) {
+	second := &waiter{urgent: true, ready: make(chan struct{})}
+	sl.enqueue(second)
+	if err := sl.wait(ctx, second); !errors.Is(err, context.Canceled) {
 		t.Fatalf("acquire = %v", err)
 	}
 	// The cancelled waiter is gone: the slot comes back free.
 	sl.release(first)
 	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	if err := sl.acquire(ctx, &waiter{urgent: true, ready: make(chan struct{})}); err != nil {
+	third := &waiter{urgent: true, ready: make(chan struct{})}
+	sl.enqueue(third)
+	if err := sl.wait(ctx, third); err != nil {
 		t.Fatal(err)
 	}
 }
