@@ -8,25 +8,18 @@ import (
 	"time"
 
 	psolver "github.com/fzerorubigd/pentomino-solver"
-	"github.com/mshafiee/jalali"
+	"github.com/fzerorubigd/pentomino-solver/day"
 )
 
 // dateIn returns the calendar coordinates for the day `offset` days from now.
 // offset 1 is tomorrow, which is what the daily job wants; offset 0 is today,
 // used when a run is triggered by hand to reproduce the day already in play.
 func dateIn(offset int, j bool) (int, int, int, int) {
-	date := time.Now().AddDate(0, 0, offset)
+	c := day.Gregorian
 	if j {
-		jDate := jalali.ToJalali(date)
-
-		wd := int(jDate.Weekday()) + 2
-		if wd > 7 {
-			wd -= 7
-		}
-		return wd, jDate.Day(), int(jDate.Month()), jDate.Year() - 1403
+		c = day.Jalali
 	}
-	return int(date.Weekday()) + 1, date.Day(), int(date.Month()), date.Year() - 2024
-
+	return day.Standard.Cells(day.Of(c, time.Now().AddDate(0, 0, offset)))
 }
 
 func main() {

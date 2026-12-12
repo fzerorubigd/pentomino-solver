@@ -1,0 +1,44 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build the bot image
+        run: docker build -t pentomino-bot .
+
+      - name: The bot refuses to start without a token
+        run: |
+          if docker run --rm pentomino-bot 2> err.txt; then
+            echo "the bot started without a token"; exit 1
+          fi
+          grep -q "TELEGRAM_BOT_TOKEN is not set" err.txt

@@ -100,6 +100,53 @@ To solve for today's date using the Jalali calendar and output the first 5 solut
 ./bin/pcalendar -today -jalali -count 5 -svg -output-dir jalali
 ```
 
+### 3. `pentomino-bot`
+
+A Telegram bot that answers date commands with a picture of one solution of the calendar puzzle. Ask again for the same day and it sends the next solution; once every solution of the day has been sent, it starts over from the first. The order is shared by everyone who asks.
+
+| Command | Board |
+| --- | --- |
+| `/tomorrow` | tomorrow, Gregorian |
+| `/jtomorrow` | tomorrow, Jalali |
+| `/date 2026/12/9` | a Gregorian date |
+| `/jdate 1405/12/8` | a Jalali date |
+
+Dates are year/month/day; zero padding is optional and `-` or `.` work in place of `/`. The board has ten year cells, so it covers 2025 to 2034 (Jalali 1404 to 1413).
+
+Every solution of a day is solved once and kept for good, one JSON file per day under `gregorian/` and `jalali/`, with each day's place in its list in `index.db`. A day not solved yet answers with the first solution the solver finds, and keeps solving in the background. The coming three days are solved in advance, at start and again each midnight. At most three days are solved at once; one of those three is kept free for a day someone has asked for.
+
+The bot reads its token from `TELEGRAM_BOT_TOKEN` and polls for updates, so it needs no public address.
+
+```bash
+go build -o bin/pentomino-bot ./cmd/pentomino-bot
+TELEGRAM_BOT_TOKEN=... ./bin/pentomino-bot -data ./data
+```
+
+```
+Usage of ./bin/pentomino-bot:
+  -ahead int
+    	How many days after today to solve in advance, every midnight (default 3)
+  -api-url string
+    	Bot API server to use instead of Telegram's, such as a local one
+  -data string
+    	Directory that keeps the solutions and the index (default "data")
+  -solves int
+    	How many days may be solved at once (default 3)
+  -timezone string
+    	Time zone that decides when a day starts (default "Europe/Berlin")
+  -wait duration
+    	How long a reply waits for a day being solved (default 10m0s)
+```
+
+#### Docker
+
+The image keeps its data in `/data`; mount a volume there so the solutions outlive the container.
+
+```bash
+docker build -t pentomino-bot .
+docker run -d -e TELEGRAM_BOT_TOKEN=... -v pentomino-data:/data pentomino-bot
+```
+
 ## Features
 
 - **Text & Color Output**: Supports both plain text and colored ANSI output for terminal viewing.
