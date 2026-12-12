@@ -21,3 +21,6 @@ go.work
 bin/
 .svg
 .png
+
+# Solutions and index kept by pentomino-bot when run locally
+data/
