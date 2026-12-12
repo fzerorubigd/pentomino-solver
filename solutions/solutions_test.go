@@ -73,8 +73,13 @@ func TestThePickSaysWhereItIsInTheList(t *testing.T) {
 	s := newService(t, t.TempDir(), listSolver("a", "b"), 3)
 	next(t, s, dec9)
 	p := next(t, s, dec9)
-	if p.N != 2 || p.Known != 2 || !p.Complete || p.Day != dec9 {
+	if p.N != 2 || p.Known != 2 || p.Day != dec9 {
 		t.Errorf("pick = %+v", p)
+	}
+	// Going back to the first needs the whole list, so the list is complete.
+	p = next(t, s, dec9)
+	if p.N != 1 || p.Known != 2 || !p.Complete {
+		t.Errorf("pick after the wrap = %+v", p)
 	}
 }
 
