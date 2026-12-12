@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/go-telegram/bot"
+	"github.com/go-telegram/bot/models"
 
 	"github.com/fzerorubigd/pentomino-solver/day"
 	"github.com/fzerorubigd/pentomino-solver/solutions"
@@ -314,5 +315,52 @@ func TestTheBotRepliesOverTheBotAPI(t *testing.T) {
 	case c := <-fake.sent:
 		t.Errorf("also sent %s %v", c.method, c.fields)
 	case <-time.After(200 * time.Millisecond):
+	}
+}
+
+func TestTheHelpSaysNothingAboutTheUserIsKept(t *testing.T) {
+	h, _ := newHandler(t)
+	r, _ := h.Answer(context.Background(), "/start", true, nil)
+	if !strings.Contains(r.Text, "Privacy: this bot keeps nothing about you.") {
+		t.Errorf("help is %q", r.Text)
+	}
+}
+
+func TestAFailedReplyLogsNothingAboutTheChat(t *testing.T) {
+	refuse := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/sendChatAction") {
+			_, _ = io.WriteString(w, `{"ok":true,"result":true}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"}`)
+	}))
+	defer refuse.Close()
+
+	h, _ := newHandler(t)
+	var logged bytes.Buffer
+	h.Log = slog.New(slog.NewTextHandler(&logged, nil))
+	b, err := bot.New("123:fake", bot.WithServerURL(refuse.URL), bot.WithSkipGetMe())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const chat = 987654321
+	for _, text := range []string{"/help", "/date 2026/9/8"} {
+		h.Handle(context.Background(), b, &models.Update{Message: &models.Message{
+			ID:   42,
+			Chat: models.Chat{ID: chat, Type: models.ChatTypePrivate, Username: "someone"},
+			From: &models.User{ID: chat, Username: "someone"},
+			Text: text,
+		}})
+	}
+
+	if got := strings.Count(logged.String(), "could not send a reply"); got != 2 {
+		t.Fatalf("logged %d failed replies:\n%s", got, logged.String())
+	}
+	for _, private := range []string{"987654321", "someone", "2026/9/8"} {
+		if strings.Contains(logged.String(), private) {
+			t.Errorf("the log holds %q:\n%s", private, logged.String())
+		}
 	}
 }

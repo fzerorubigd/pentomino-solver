@@ -115,6 +115,8 @@ Dates are year/month/day; zero padding is optional and `-` or `.` work in place 
 
 Every solution of a day is solved once and kept for good, one JSON file per day under `gregorian/` and `jalali/`, with each day's place in its list in `index.db`. A day not solved yet answers with the first solution the solver finds, and keeps solving in the background. The coming three days are solved in advance, at start and again each midnight. At most three days are solved at once; one of those three is kept free for a day someone has asked for.
 
+The bot keeps nothing about the people who use it: no messages, user IDs or history are stored or logged. Its data is the solutions and the per-day index.
+
 The bot reads its token from `TELEGRAM_BOT_TOKEN` and polls for updates, so it needs no public address.
 
 ```bash
